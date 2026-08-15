@@ -1,0 +1,23 @@
+# Secrets — never commit these
+.env
+
+# Runtime-generated data (created automatically when the app runs)
+defraudchain_users.db
+claim_details_store.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
