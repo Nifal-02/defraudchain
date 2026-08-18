@@ -1,11 +1,14 @@
 from flask import Blueprint, request, jsonify
 from extensions import trust_service, claim_store
 from blockchain import cast_vote_on_blockchain, get_claim_from_blockchain, check_and_update_blacklist
+from middleware import require_auth, require_role  # ── NEW ──
 
 voting_bp = Blueprint("voting", __name__)
 
 
 @voting_bp.route("/api/vote", methods=["POST"])
+@require_auth                      # ── NEW ── must be logged in
+@require_role("investigator")      # ── NEW ── and must be an investigator
 def api_cast_vote():
     try:
         data = request.get_json()
