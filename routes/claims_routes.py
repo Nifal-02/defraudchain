@@ -5,16 +5,29 @@ from blockchain import (
     get_vote_counts, get_claim_count, record_trust_outcome,
     check_and_update_blacklist, ACCOUNTS,
 )
+from middleware import require_auth  # ── NEW ──
 
 claims_bp = Blueprint("claims", __name__)
 
 
+# ── NEW ── small helper: is the logged-in user either "themselves" or an admin?
+# Used on the two routes below that take a username in the URL, so someone
+# can't just type a different username in and see that person's data.
+def _is_self_or_admin(username):
+    user = getattr(request, "current_user", None)
+    if not user:
+        return False
+    return user.get("sub") == username or user.get("role") == "admin"
+
+
 @claims_bp.route("/api/claims", methods=["GET"])
+@require_auth  # ── NEW ── any logged-in role (claimant, investigator, admin)
 def api_get_claims():
     return jsonify(get_all_claims())
 
 
 @claims_bp.route("/api/claims/<int:claim_id>", methods=["GET"])
+@require_auth  # ── NEW ──
 def api_get_claim(claim_id):
     claim = get_claim_from_blockchain(claim_id)
     claim["votes"] = get_vote_counts(claim_id)
@@ -22,6 +35,7 @@ def api_get_claim(claim_id):
 
 
 @claims_bp.route("/api/claims/<int:claim_id>/details", methods=["GET"])
+@require_auth  # ── NEW ──
 def api_claim_details(claim_id):
     details = claim_store.get(claim_id)
     if details is None:
@@ -30,7 +44,10 @@ def api_claim_details(claim_id):
 
 
 @claims_bp.route("/api/my-claims/<username>", methods=["GET"])
+@require_auth  # ── NEW ──
 def api_my_claims(username):
+    if not _is_self_or_admin(username):  # ── NEW ──
+        return jsonify({"error": "You don't have permission to view this"}), 403
     ids = claim_store.get_claim_ids_for_user(username)
     claims = []
     for cid in sorted(ids, reverse=True):
@@ -44,7 +61,10 @@ def api_my_claims(username):
 
 
 @claims_bp.route("/api/my-status/<username>", methods=["GET"])
+@require_auth  # ── NEW ──
 def api_my_status(username):
+    if not _is_self_or_admin(username):  # ── NEW ──
+        return jsonify({"error": "You don't have permission to view this"}), 403
     status = trust_service.get_status(username)
     if status is None:
         return jsonify({"error": "User not found"}), 404
@@ -76,10 +96,16 @@ def test_predict():
 
 
 @claims_bp.route("/predict", methods=["POST"])
+@require_auth  # ── NEW ──
 def predict():
     try:
         data = request.get_json()
-        username = data.get("username")
+        # ── CHANGED ── use the verified identity from the token, not
+        # whatever "username" the client happened to put in the body.
+        # Before this, anyone could file a claim naming a different
+        # person and affect THAT person's trust score instead of
+        # their own.
+        username = request.current_user["sub"]
 
         if username:
             status = trust_service.get_status(username)
