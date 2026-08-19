@@ -5,7 +5,8 @@ from blockchain import (
     get_vote_counts, get_claim_count, record_trust_outcome,
     check_and_update_blacklist, ACCOUNTS,
 )
-from middleware import require_auth  # ── NEW ──
+from middleware import require_auth
+from validation import validate_claim_payload  # ── NEW ──
 
 claims_bp = Blueprint("claims", __name__)
 
@@ -100,6 +101,13 @@ def test_predict():
 def predict():
     try:
         data = request.get_json()
+
+        # ── NEW ── reject bad data immediately, with a clear reason,
+        # instead of letting it crash deep inside the AI model.
+        validation_errors = validate_claim_payload(data)
+        if validation_errors:
+            return jsonify({"error": "Invalid claim data", "details": validation_errors}), 400
+
         # ── CHANGED ── use the verified identity from the token, not
         # whatever "username" the client happened to put in the body.
         # Before this, anyone could file a claim naming a different
