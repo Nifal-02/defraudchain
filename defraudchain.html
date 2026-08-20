@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Globalized Insurance Fraud Rating — Claims Verification Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#F6F9F9; --ink-2:#FFFFFF; --surface:#FFFFFF; --surface-2:#F1F6F6; --surface-3:#E7EFEF;
+    --border:#DEE7E7; --text:#132A2F; --muted:#5B6E73; --muted-dim:#8FA1A5;
+    --amber:#FF6A45; --amber-bright:#FF8763; --green:#1E9E6B; --red:#E0524F; --blue:#0EA5A0; --violet:#5B4B9A;
+    --serif:'Manrope',-apple-system,sans-serif; --sans:'Inter',-apple-system,sans-serif; --mono:'JetBrains Mono',monospace;
+    --shadow-lg:0 24px 48px -26px rgba(10,40,45,0.18); --shadow-sm:0 8px 20px -12px rgba(10,40,45,0.12);
+    --navy:#0B2545; --navy-2:#123663; --teal:#0EA5A0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1000;opacity:0;}
+
+  .hidden{display:none !important;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px 30px;margin-bottom:22px;box-shadow:var(--shadow-lg);animation:fadeUp .45s ease both;}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-family:var(--mono);font-size:11.5px;font-weight:600;}
+  .badge.Approved{background:rgba(30,158,107,0.1);color:var(--green);}
+  .badge.Rejected{background:rgba(224,82,79,0.1);color:var(--red);}
+  .badge.UnderReview{background:rgba(14,165,160,0.1);color:var(--blue);}
+  .badge.Pending{background:rgba(90,106,133,0.1);color:var(--muted);}
+  .mono{font-family:var(--mono);}
+  .empty-state{text-align:center;padding:36px 20px;color:var(--muted-dim);font-family:var(--mono);font-size:13px;border:1px dashed var(--border);border-radius:10px;}
+
+  /* ===== AUTH ===== */
+  #authView{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 20px 50px;}
+  .auth-topbar{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;background:var(--navy);color:#D9E6E8;font-family:var(--sans);font-size:12.5px;font-weight:500;}
+  .auth-topbar svg{width:13px;height:13px;flex:none;}
+  .auth-hero{width:100%;background:linear-gradient(160deg,var(--navy),var(--navy-2));color:#fff;padding:46px 20px 64px;text-align:center;}
+  .auth-hero-inner{max-width:640px;margin:0 auto;}
+  .auth-hero .eyebrow{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);color:#B9E4E0;font-family:var(--sans);font-weight:700;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:6px 14px;border-radius:999px;margin-bottom:18px;}
+  .auth-hero h1{font-family:var(--serif);font-size:clamp(26px,4.2vw,38px);font-weight:800;line-height:1.15;margin:0 0 12px;letter-spacing:-0.01em;}
+  .auth-hero h1 .accent{color:var(--amber-bright);}
+  .auth-hero p{font-size:15px;color:#C3D6D8;max-width:480px;margin:0 auto;}
+  .auth-badge-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:26px;}
+  .auth-badge-row .b{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;color:#EAF3F3;}
+  .auth-badge-row .b svg{width:14px;height:14px;color:var(--teal);flex:none;}
+
+  .auth-card{width:100%;max-width:452px;margin-top:-40px;position:relative;z-index:2;}
+  .auth-brand{display:none;}
+  .auth-seal{display:none;}
+
+  .portal-switch{display:flex;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:4px;margin-bottom:20px;gap:3px;}
+  .portal-tab{flex:1;background:transparent;border:none;color:var(--muted);font-family:var(--sans);font-weight:700;font-size:13px;padding:9px 8px;border-radius:999px;cursor:pointer;transition:all .15s;}
+  .portal-tab.active{background:var(--navy);color:#fff;box-shadow:var(--shadow-sm);}
+  .portal-tab:not(.active):hover{color:var(--text);}
+  .portal-heading{display:flex;align-items:center;gap:9px;margin-bottom:18px;}
+  .portal-heading .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+  .portal-heading .dot.claimant{background:var(--amber);}
+  .portal-heading .dot.investigator{background:var(--blue);}
+  .portal-heading .dot.admin{background:var(--violet);}
+  .portal-heading .ph-title{font-family:var(--serif);font-weight:800;font-size:16.5px;}
+  .portal-heading .ph-sub{font-size:12px;color:var(--muted-dim);margin-top:1px;}
+
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  label{font-size:12.5px;color:var(--muted);font-weight:600;}
+  input,select,textarea{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:11px 13px;font-family:var(--sans);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s;width:100%;}
+  input::placeholder{color:var(--muted-dim);}
+  input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,165,160,0.14);}
+  select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238A93AC'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px;}
+  .primary-btn{background:var(--amber);color:#FFFFFF;border:none;font-family:var(--sans);font-weight:800;font-size:15px;padding:14px;border-radius:999px;cursor:pointer;width:100%;transition:transform .12s,box-shadow .12s;box-shadow:0 10px 22px -10px rgba(255,106,69,0.5);}
+  .primary-btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px -10px rgba(255,106,69,0.55);}
+  .primary-btn:disabled{opacity:0.5;cursor:wait;}
+  .auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--muted);}
+  .auth-switch a{color:var(--teal);font-weight:700;cursor:pointer;text-decoration:none;}
+  .auth-msg{font-family:var(--mono);font-size:12.5px;text-align:center;margin-top:12px;min-height:16px;}
+  .auth-msg.error{color:var(--red);}
+  .auth-msg.ok{color:var(--green);}
+  .staff-hint{font-family:var(--sans);font-size:12px;color:var(--muted-dim);text-align:center;margin-top:18px;padding-top:14px;border-top:1px dashed var(--border);}
+  .auth-trust-row{display:flex;justify-content:center;gap:22px;margin-top:22px;font-family:var(--sans);font-size:11.5px;color:var(--muted-dim);font-weight:600;}
+  .auth-trust-row span{display:flex;align-items:center;gap:5px;}
+  .auth-trust-row svg{width:13px;height:13px;color:var(--teal);}
+
+  /* ===== APP SHELL ===== */
+  #appView{max-width:1120px;margin:0 auto;padding:28px 20px 90px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:20px;margin-bottom:26px;border-bottom:1px solid var(--border);}
+  .brand{display:flex;align-items:center;gap:13px;}
+  .brand .mini-seal{width:42px;height:42px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--navy);border-radius:50%;}
+  .brand .mini-seal svg{width:20px;height:20px;color:var(--amber-bright);}
+  .brand-name{font-family:var(--serif);font-weight:600;font-size:16.5px;line-height:1.25;color:var(--text);}
+  .brand-sub{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber);}
+  .user-chip{display:flex;align-items:center;gap:12px;}
+  .role-pill{font-family:var(--mono);font-size:11px;padding:4px 12px;border-radius:20px;text-transform:uppercase;letter-spacing:0.05em;font-weight:600;}
+  .role-pill.claimant{background:rgba(255,106,69,0.1);color:var(--amber);border:1px solid rgba(255,106,69,0.28);}
+  .role-pill.investigator{background:rgba(14,165,160,0.1);color:var(--blue);border:1px solid rgba(14,165,160,0.28);}
+  .role-pill.admin{background:rgba(91,75,154,0.1);color:var(--violet);border:1px solid rgba(91,75,154,0.28);}
+  .user-name{font-size:13.5px;color:var(--muted);}
+  .logout-btn{background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:12px;padding:8px 15px;border-radius:999px;cursor:pointer;transition:all .15s;}
+  .logout-btn:hover{border-color:var(--red);color:var(--red);}
+
+  .tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+  .tab-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:var(--sans);font-weight:700;font-size:13.5px;padding:10px 20px;border-radius:999px;cursor:pointer;transition:all .15s;}
+  .tab-btn.active{border-color:var(--amber);color:var(--amber);background:rgba(255,106,69,0.07);}
+  .tab-btn:hover{transform:translateY(-1px);}
+
+  .section-title{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--navy-2);margin:0 0 4px;}
+  .section-sub{color:var(--muted);font-size:12.5px;margin-bottom:18px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;}
+  @media (max-width:640px){.grid{grid-template-columns:1fr;}}
+  .field-g{display:flex;flex-direction:column;gap:6px;}
+  .field-g.full{grid-column:1 / -1;}
+
+  .examples{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;}
+  .ghost-btn{background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:12px;padding:8px 14px;border-radius:999px;cursor:pointer;transition:all .15s;}
+  .ghost-btn:hover{border-color:var(--amber);color:var(--amber);}
+
+  .submit-row{display:flex;justify-content:flex-end;margin-top:14px;}
+  .submit-btn{background:var(--amber);color:#FFFFFF;border:none;font-weight:800;font-size:15px;padding:14px 30px;border-radius:999px;cursor:pointer;transition:transform .12s;box-shadow:0 10px 22px -10px rgba(255,106,69,0.45);font-family:var(--sans);}
+  .submit-btn:hover{transform:translateY(-1px);}
+  .submit-btn:disabled{opacity:0.5;cursor:wait;}
+  #claimStatusMsg{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:12px;min-height:16px;text-align:center;}
+  #claimStatusMsg.error{color:var(--red);}
+
+  .stamp{font-family:var(--serif);font-weight:700;font-size:25px;letter-spacing:0.06em;padding:10px 22px;border:3px solid currentColor;border-radius:8px;transform:rotate(-4deg);display:inline-block;text-transform:uppercase;}
+  .stamp.fraud{color:var(--red);}
+  .stamp.legit{color:var(--green);}
+  .meter{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin:6px 0 20px;border:1px solid var(--border);}
+  .meter-fill{height:100%;border-radius:4px;transition:width .8s ease;}
+  .factor-chip{font-family:var(--mono);font-size:11.5px;border:1px solid rgba(255,106,69,0.3);border-radius:20px;padding:5px 12px;color:var(--amber);background:rgba(255,106,69,0.06);margin-right:7px;display:inline-block;margin-bottom:6px;}
+  .hash{font-family:var(--mono);font-size:12px;color:var(--navy-2);word-break:break-all;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;}
+
+  /* my claims */
+  .claim-row{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:12px;animation:fadeUp .35s ease both;}
+  .claim-row-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+  .claim-row .rid{font-family:var(--mono);color:var(--muted-dim);font-size:12px;}
+  .claim-row .rdesc{font-size:14px;margin:4px 0;}
+  .vote-summary{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);}
+  .vote-summary .g{color:var(--green);} .vote-summary .r{color:var(--red);}
+
+  /* investigator */
+  .inv-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:16px;box-shadow:var(--shadow-lg);animation:fadeUp .4s ease both;}
+  .split-bar{height:9px;border-radius:5px;overflow:hidden;display:flex;background:var(--surface-2);border:1px solid var(--border);position:relative;margin:6px 0 14px;}
+  .split-approve{background:var(--green);transition:width .5s;}
+  .split-reject{background:var(--red);transition:width .5s;}
+  .majority-marker{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--amber);}
+  .vote-btn{font-weight:700;font-size:13px;padding:9px 18px;border-radius:999px;border:1px solid;cursor:pointer;transition:all .15s;font-family:var(--sans);margin-right:8px;}
+  .vote-btn.approve{color:var(--green);border-color:var(--green);background:rgba(30,158,107,0.07);}
+  .vote-btn.reject{color:var(--red);border-color:var(--red);background:rgba(224,82,79,0.07);}
+  .vote-btn:hover{transform:translateY(-1px);}
+  .vote-btn:disabled{opacity:0.4;cursor:wait;}
+  .vote-note{font-family:var(--mono);font-size:11.5px;color:var(--muted-dim);}
+  .vote-note.error{color:var(--red);} .vote-note.success{color:var(--green);}
+  .details-toggle{background:none;border:none;color:var(--blue);font-family:var(--mono);font-size:12px;cursor:pointer;padding:0;margin-top:12px;}
+  .case-details{display:none;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);}
+  .case-details.open{display:block;}
+  .field-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;margin-top:10px;}
+  @media (max-width:700px){.field-grid{grid-template-columns:1fr 1fr;}}
+  .fi .fk{font-size:10.5px;color:var(--muted-dim);text-transform:uppercase;letter-spacing:0.05em;}
+  .fi .fv{font-family:var(--mono);font-size:12.5px;}
+  .shap-row{display:grid;grid-template-columns:150px 1fr 60px;align-items:center;gap:10px;margin-bottom:8px;}
+  .shap-label{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .shap-track{position:relative;height:18px;background:var(--surface-2);border-radius:3px;overflow:hidden;}
+  .shap-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border);}
+  .shap-bar{position:absolute;top:1px;bottom:1px;border-radius:2px;}
+  .shap-bar.fraud{background:var(--red);right:50%;}
+  .shap-bar.legitimate{background:var(--green);left:50%;}
+  .shap-val{font-family:var(--mono);font-size:11px;}
+  .shap-val.fraud{color:var(--red);}
+  .shap-val.legitimate{color:var(--green);}
+  .shap-legend{display:flex;gap:18px;font-family:var(--mono);font-size:10.5px;color:var(--muted-dim);margin:6px 0 14px;}
+  .shap-legend span{display:flex;align-items:center;gap:6px;}
+  .shap-dot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .derived-hint{font-family:var(--mono);font-size:11px;color:var(--amber);margin-top:2px;min-height:14px;}
+  .derived-hint.warn{color:var(--red);}
+
+  /* admin */
+  .stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+  @media (max-width:900px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow-sm);}
+  .stat-card .lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;}
+  .stat-card .num{font-family:var(--serif);font-size:30px;font-weight:700;}
+  .n-approved{color:var(--green);} .n-rejected{color:var(--red);} .n-review{color:var(--blue);} .n-black{color:var(--violet);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{text-align:left;font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;padding:0 12px 10px;border-bottom:1px solid var(--border);font-weight:500;}
+  tbody td{padding:12px;border-bottom:1px solid var(--surface-2);}
+  tbody tr:hover{background:var(--surface-2);}
+  .mini-bar{width:56px;height:5px;background:var(--surface-3);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:7px;}
+  .mini-bar-fill{height:100%;border-radius:3px;}
+  .table-controls{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+  .filter-btn{background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:11.5px;padding:6px 13px;border-radius:20px;cursor:pointer;transition:all .15s;}
+  .filter-btn.active{border-color:var(--violet);color:var(--violet);background:rgba(91,75,154,0.1);}
+  .search-input{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:20px;padding:7px 15px;font-size:13px;outline:none;flex:1;min-width:170px;}
+  .report-btn{background:var(--violet);color:#FFFFFF;border:none;font-weight:800;font-size:13px;padding:10px 22px;border-radius:999px;cursor:pointer;font-family:var(--sans);transition:transform .12s;}
+  .report-btn:hover{transform:translateY(-1px);}
+
+  footer{text-align:center;color:var(--muted-dim);font-size:11.5px;margin-top:44px;font-family:var(--mono);}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:0.01ms !important;transition-duration:0.01ms !important;}}
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<div id="authView">
+  <div class="auth-topbar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="10.5" width="17" height="10.5" rx="2"/><path d="M7 10.5V7a5 5 0 0 1 10 0v3.5" stroke-linecap="round"/></svg>
+    <span>Secure portal &nbsp;·&nbsp; Encrypted session &nbsp;·&nbsp; Every claim recorded on-chain</span>
+  </div>
+
+  <div class="auth-hero">
+    <div class="auth-hero-inner">
+      <div class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l7 3v6c0 5-3.2 8.5-7 10-3.8-1.5-7-5-7-10V5l7-3z"/></svg>
+        Trusted by claims teams &amp; policyholders
+      </div>
+      <h1>Rate every claim. <span class="accent">Trust the outcome.</span></h1>
+      <p>Globalized Insurance Fraud Rating combines explainable AI and blockchain-verified voting to score vehicle insurance claims — instantly, transparently, and fairly.</p>
+      <div class="auth-badge-row">
+        <span class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg> AI-Verified Scoring</span>
+        <span class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="7" height="7" rx="1.5"/><rect x="14" y="9" width="7" height="7" rx="1.5"/><path d="M10 12.5h4" stroke-linecap="round"/></svg> Blockchain-Secured</span>
+        <span class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M13 14.4c.6-.3 1.3-.4 2-.4 3.3 0 6 2.7 6 6" stroke-linecap="round"/></svg> 3-Investigator Consensus</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-card">
+    <div class="card" id="loginCard">
+      <div class="portal-switch" role="tablist">
+        <button type="button" class="portal-tab active" data-portal="claimant" onclick="setPortal('claimant')">Policyholder</button>
+        <button type="button" class="portal-tab" data-portal="investigator" onclick="setPortal('investigator')">Investigator</button>
+        <button type="button" class="portal-tab" data-portal="admin" onclick="setPortal('admin')">Admin</button>
+      </div>
+      <div class="portal-heading">
+        <span class="dot claimant" id="portalDot"></span>
+        <div>
+          <div class="ph-title" id="portalTitle">Policyholder sign in</div>
+          <div class="ph-sub" id="portalSub">Access your claims, or file a new one</div>
+        </div>
+      </div>
+      <div class="field"><label>Username</label><input id="loginUser" autocomplete="username" placeholder="e.g. jsilva"></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+      <button class="primary-btn" id="loginBtn" onclick="doLogin()">Sign in</button>
+      <div class="auth-msg" id="loginMsg"></div>
+      <div class="auth-switch" id="registerSwitch">New policyholder? <a onclick="showRegister()">Create an account</a></div>
+      <div class="staff-hint hidden" id="staffHint">Sign in with the staff account issued by your administrator.</div>
+    </div>
+
+    <div class="card hidden" id="registerCard">
+      <div class="field"><label>Full name</label><input id="regName"></div>
+      <div class="grid">
+        <div class="field-g"><label>NIC number</label><input id="regNic"></div>
+        <div class="field-g"><label>Phone</label><input id="regPhone"></div>
+      </div>
+      <div class="field" style="margin-top:14px;"><label>Email</label><input id="regEmail" type="email"></div>
+      <div class="field"><label>Address</label><input id="regAddress"></div>
+      <div class="grid">
+        <div class="field-g"><label>Username</label><input id="regUser" autocomplete="username"></div>
+        <div class="field-g"><label>Password</label><input id="regPass" type="password" autocomplete="new-password"></div>
+      </div>
+      <div style="margin-top:16px;"><button class="primary-btn" id="regBtn" onclick="doRegister()">Register</button></div>
+      <div class="auth-msg" id="regMsg"></div>
+      <div class="auth-switch">Already registered? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+
+    <div class="auth-trust-row">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 3v6c0 5-3.2 8.5-7 10-3.8-1.5-7-5-7-10V5l7-3z"/></svg> Bank-grade encryption</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="7" height="7" rx="1"/><rect x="14" y="9" width="7" height="7" rx="1"/><path d="M10 12.5h4" stroke-linecap="round"/></svg> Blockchain-verified</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <div class="brand">
+      <div class="mini-seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l7 3v6c0 5-3.2 8.5-7 10-3.8-1.5-7-5-7-10V5l7-3z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div>
+        <div class="brand-name">Globalized Insurance Fraud Rating</div>
+        <div class="brand-sub">Claims Verification Portal</div>
+      </div>
+    </div>
+    <div class="user-chip">
+      <span class="user-name" id="userName">—</span>
+      <span class="role-pill" id="rolePill">—</span>
+      <button class="logout-btn" onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabsBar"></div>
+
+  <!-- CLAIMANT: file claim -->
+  <div id="panel-file" class="hidden">
+    <div class="card hidden" id="blacklistBanner" style="border-color:var(--red);background:linear-gradient(180deg,rgba(224,82,79,0.08),var(--ink-2));">
+      <div style="display:flex;align-items:flex-start;gap:14px;">
+        <span style="font-size:22px;line-height:1;">⚑</span>
+        <div>
+          <div style="font-family:var(--serif);font-weight:700;font-size:17px;color:var(--red);margin-bottom:4px;">Account Flagged</div>
+          <div style="font-size:13.5px;color:var(--muted);" id="blacklistBannerText">Your account has been flagged due to repeated rejected claims. New claim submissions are currently disabled.</div>
+        </div>
+      </div>
+    </div>
+    <div id="claimFormWrap">
+    <div class="card">
+      <div class="section-title">File a New Claim</div>
+      <div class="section-sub">Your claim is assessed by AI and recorded permanently on the blockchain</div>
+      <div class="examples">
+        <button class="ghost-btn" onclick="fillExample('low')">Example — auto-approved</button>
+        <button class="ghost-btn" onclick="fillExample('mid')">Example — investigator review</button>
+        <button class="ghost-btn" onclick="fillExample('high')">Example — auto-rejected</button>
+        <button class="ghost-btn" onclick="clearClaimForm()">Clear form</button>
+      </div>
+      <form id="claimForm">
+        <div class="section-title" style="font-size:15px;">Vehicle &amp; Policy</div>
+        <div class="grid" style="margin-bottom:22px;">
+          <div class="field-g"><label>Vehicle make</label><select id="Make"></select></div>
+          <div class="field-g"><label>Vehicle type</label><select id="VehicleCategory"></select></div>
+          <div class="field-g"><label>Policy type</label><select id="PolicyType"></select></div>
+          <div class="field-g"><label>Coverage level</label><select id="BasePolicy"></select></div>
+          <div class="field-g"><label>Vehicle value</label><select id="VehiclePrice"></select></div>
+          <div class="field-g">
+            <label>Vehicle registration year</label>
+            <input type="number" id="VehicleRegYear" placeholder="e.g. 2021" min="1980" max="2026">
+            <span class="derived-hint" id="hint-AgeOfVehicle"></span>
+            <select id="AgeOfVehicle" style="display:none;"></select>
+          </div>
+          <div class="field-g"><label>Policy year</label><select id="Year"></select></div>
+          <div class="field-g"><label>Number of vehicles on policy</label><select id="NumberOfCars"></select></div>
+          <div class="field-g"><label>Policy start date</label><input type="date" id="PolicyStartDate"></div>
+        </div>
+        <div class="section-title" style="font-size:15px;">Policy Holder</div>
+        <div class="grid" style="margin-bottom:22px;">
+          <div class="field-g"><label>Gender</label><select id="Sex"></select></div>
+          <div class="field-g"><label>Marital status</label><select id="MaritalStatus"></select></div>
+          <div class="field-g"><label>Your age</label><input type="number" id="Age" placeholder="e.g. 30" min="16" max="90"></div>
+          <div class="field-g" style="display:none;"><label>Age group</label><select id="AgeOfPolicyHolder"></select></div>
+          <div class="field-g"><label>Time since last address change</label><select id="AddressChange_Claim"></select></div>
+          <div class="field-g" style="display:none;"><label>Insurance agent type</label><select id="AgentType"></select></div>
+        </div>
+        <div class="section-title" style="font-size:15px;">Incident Details</div>
+        <div class="grid" style="margin-bottom:22px;">
+          <div class="field-g">
+            <label>Date of accident</label>
+            <input type="date" id="AccidentDateInput">
+            <span class="derived-hint" id="hint-accident"></span>
+            <select id="Month" style="display:none;"></select>
+            <select id="WeekOfMonth" style="display:none;"></select>
+            <select id="DayOfWeek" style="display:none;"></select>
+          </div>
+          <div class="field-g"><label>Accident location</label><select id="AccidentArea"></select></div>
+          <div class="field-g"><label>Who was at fault</label><select id="Fault"></select></div>
+          <div class="field-g"><label>Was a police report filed?</label><select id="PoliceReportFiled"></select></div>
+          <div class="field-g"><label>Was a witness present?</label><select id="WitnessPresent"></select></div>
+        </div>
+        <div class="section-title" style="font-size:15px;">Claim &amp; History</div>
+        <div class="grid" style="margin-bottom:22px;">
+          <div class="field-g">
+            <label>Date claim was filed</label>
+            <input type="date" id="ClaimDateInput">
+            <span class="derived-hint" id="hint-claim"></span>
+            <select id="MonthClaimed" style="display:none;"></select>
+            <select id="WeekOfMonthClaimed" style="display:none;"></select>
+            <select id="DayOfWeekClaimed" style="display:none;"></select>
+            <select id="Days_Policy_Accident" style="display:none;"></select>
+            <select id="Days_Policy_Claim" style="display:none;"></select>
+          </div>
+          <div class="field-g"><label>Previous claims filed</label><select id="PastNumberOfClaims"></select></div>
+          <div class="field-g" style="display:none;"><label>Additional supporting documents filed</label><select id="NumberOfSuppliments"></select></div>
+          <div class="field-g" style="display:none;"><label>Claims representative number</label><select id="RepNumber"></select></div>
+          <div class="field-g" style="display:none;"><label>Deductible amount</label><select id="Deductible"></select></div>
+          <div class="field-g"><label>Driver rating (1 = best)</label><select id="DriverRating"></select></div>
+        </div>
+        <div class="field"><label>Claim description</label><textarea id="description" rows="3" placeholder="Brief summary of the incident"></textarea></div>
+        <div class="submit-row"><button type="submit" class="submit-btn" id="claimSubmitBtn">Submit claim</button></div>
+        <div id="claimStatusMsg"></div>
+      </form>
+    </div>
+
+    <div class="card hidden" id="claimResult">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+        <span class="mono" style="color:var(--muted);">Claim <b id="cr-id" style="color:var(--text);">—</b></span>
+        <span class="stamp" id="cr-stamp">—</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);"><span>Assessment progress</span><span id="cr-prob"></span></div>
+      <div class="meter"><div class="meter-fill" id="cr-meter"></div></div>
+      <div style="margin-bottom:16px;"><span class="badge" id="cr-status">—</span> <span class="mono" style="font-size:12px;color:var(--muted);margin-left:10px;" id="cr-path"></span></div>
+      <div class="mono" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;" id="cr-factors-label"></div>
+      <div id="cr-factors" style="margin-bottom:16px;"></div>
+      <div class="mono" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">Blockchain transaction hash</div>
+      <div class="hash" id="cr-hash">—</div>
+    </div>
+    </div>
+  </div>
+
+  <!-- CLAIMANT: my claims -->
+  <div id="panel-myclaims" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div>
+          <div class="section-title">My Claims</div>
+          <div class="section-sub" style="margin:0;">Track every claim you have filed — including investigator decisions</div>
+        </div>
+        <button class="ghost-btn" onclick="loadMyClaims()">↻ Refresh</button>
+      </div>
+      <div id="myClaimsList"><div class="empty-state">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- INVESTIGATOR -->
+  <div id="panel-review" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div>
+          <div class="section-title" style="color:var(--blue);">Pending Review</div>
+          <div class="section-sub" style="margin:0;">Escalated claims awaiting your vote — majority of 2 of 3 decides</div>
+        </div>
+        <button class="ghost-btn" onclick="loadReviewClaims()">↻ Refresh</button>
+      </div>
+      <div id="reviewList"><div class="empty-state">Loading…</div></div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="color:var(--blue);">Recently Resolved</div>
+      <div id="resolvedList" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="panel-admin" class="hidden">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="lbl">Total claims</div><div class="num" id="st-total">0</div></div>
+      <div class="stat-card"><div class="lbl">Approved</div><div class="num n-approved" id="st-approved">0</div></div>
+      <div class="stat-card"><div class="lbl">Rejected</div><div class="num n-rejected" id="st-rejected">0</div></div>
+      <div class="stat-card"><div class="lbl">Under review</div><div class="num n-review" id="st-review">0</div></div>
+      <div class="stat-card"><div class="lbl">Blacklisted</div><div class="num n-black" id="st-black">0</div></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div class="section-title" style="color:var(--violet);margin:0;">Claimant Registry</div>
+        <div style="display:flex;gap:10px;">
+          <button class="report-btn" onclick="generateReport()">Generate report</button>
+          <button class="ghost-btn" onclick="exportCSV()">Export CSV</button>
+          <button class="ghost-btn" onclick="loadAdmin()">↻ Refresh</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Address</th><th>Trust score</th><th>Approved</th><th>Rejected</th><th>Blacklisted</th></tr></thead>
+          <tbody id="registryBody"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div class="section-title" style="color:var(--red);margin:0;">⚑ Blacklisted Clients</div>
+        <div style="display:flex;gap:10px;">
+          <button class="report-btn" style="background:linear-gradient(180deg,#f0a0ac,var(--red));" onclick="generateBlacklistReport()">Generate blacklist report</button>
+          <button class="ghost-btn" onclick="loadBlacklistedClients()">↻ Refresh</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Full name</th><th>NIC</th><th>Email</th><th>Phone</th><th>Score</th><th>Approved</th><th>Rejected</th></tr></thead>
+          <tbody id="blacklistClientsBody"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="color:var(--violet);">All Claims</div>
+      <div class="table-controls" style="margin-top:12px;">
+        <button class="filter-btn active" onclick="setAdminFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setAdminFilter('3',this)">Under review</button>
+        <button class="filter-btn" onclick="setAdminFilter('1',this)">Approved</button>
+        <button class="filter-btn" onclick="setAdminFilter('2',this)">Rejected</button>
+        <input class="search-input" id="adminSearch" placeholder="Search description or address…" oninput="renderAdminClaims()">
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>ID</th><th>Filed by</th><th>Description</th><th>Score</th><th>Status</th><th>Filed</th></tr></thead>
+          <tbody id="adminClaimsBody"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>Globalized Insurance Fraud Rating · Local Ganache network · Chain ID 1337</footer>
+</div>
+
+<script>
+const API = "http://127.0.0.1:5000";
+let SESSION = JSON.parse(localStorage.getItem("vifds_session") || "null");
+
+// Correct display labels & logical ordering, while keeping the exact
+// underlying values the trained model expects (dataset spelling/format).
+const DISPLAY_OVERRIDES = {
+  // Only currently-produced brands are offered (discontinued brands Mercury,
+  // Pontiac, Saab and Saturn are removed from the visible list, though the
+  // model would still accept them internally if ever needed).
+  Make: [
+    ["Accura","Acura"], ["BMW","BMW"], ["Chevrolet","Chevrolet"], ["Dodge","Dodge"],
+    ["Ferrari","Ferrari"], ["Ford","Ford"], ["Honda","Honda"], ["Jaguar","Jaguar"],
+    ["Lexus","Lexus"], ["Mazda","Mazda"], ["Mecedes","Mercedes-Benz"],
+    ["Nisson","Nissan"], ["Porche","Porsche"],
+    ["Toyota","Toyota"], ["VW","Volkswagen"]
+  ],
+  VehicleCategory: [
+    ["Sedan","Sedan / Saloon"], ["Sport","Sports Car / Coupe"], ["Utility","SUV / Utility Vehicle"]
+  ],
+  BasePolicy: [
+    ["All Perils","Comprehensive Cover"], ["Collision","Collision Only"], ["Liability","Third-Party Only"]
+  ],
+  PolicyType: [
+    ["Sedan - All Perils","Sedan / Saloon \u2014 Comprehensive Cover"],
+    ["Sedan - Collision","Sedan / Saloon \u2014 Collision Only"],
+    ["Sedan - Liability","Sedan / Saloon \u2014 Third-Party Only"],
+    ["Sport - All Perils","Sports Car / Coupe \u2014 Comprehensive Cover"],
+    ["Sport - Collision","Sports Car / Coupe \u2014 Collision Only"],
+    ["Sport - Liability","Sports Car / Coupe \u2014 Third-Party Only"],
+    ["Utility - All Perils","SUV / Utility \u2014 Comprehensive Cover"],
+    ["Utility - Collision","SUV / Utility \u2014 Collision Only"],
+    ["Utility - Liability","SUV / Utility \u2014 Third-Party Only"]
+  ],
+  Month: [["Jan","January"],["Feb","February"],["Mar","March"],["Apr","April"],["May","May"],
+    ["Jun","June"],["Jul","July"],["Aug","August"],["Sep","September"],["Oct","October"],
+    ["Nov","November"],["Dec","December"]],
+  MonthClaimed: [["Jan","January"],["Feb","February"],["Mar","March"],["Apr","April"],["May","May"],
+    ["Jun","June"],["Jul","July"],["Aug","August"],["Sep","September"],["Oct","October"],
+    ["Nov","November"],["Dec","December"]],
+  DayOfWeek: [["Monday","Monday"],["Tuesday","Tuesday"],["Wednesday","Wednesday"],
+    ["Thursday","Thursday"],["Friday","Friday"],["Saturday","Saturday"],["Sunday","Sunday"]],
+  DayOfWeekClaimed: [["Monday","Monday"],["Tuesday","Tuesday"],["Wednesday","Wednesday"],
+    ["Thursday","Thursday"],["Friday","Friday"],["Saturday","Saturday"],["Sunday","Sunday"]],
+  Days_Policy_Accident: [["none","None \u2014 same day"],["1 to 7","1\u20137 days"],
+    ["8 to 15","8\u201315 days"],["15 to 30","15\u201330 days"],["more than 30","More than 30 days"]],
+  Days_Policy_Claim: [["none","None \u2014 same day"],["8 to 15","8\u201315 days"],
+    ["15 to 30","15\u201330 days"],["more than 30","More than 30 days"]],
+  PastNumberOfClaims: [["none","None"],["1","1 claim"],["2 to 4","2\u20134 claims"],
+    ["more than 4","More than 4 claims"]],
+  AgeOfVehicle: [["new","New"],["2 years","2 years"],["3 years","3 years"],["4 years","4 years"],
+    ["5 years","5 years"],["6 years","6 years"],["7 years","7 years"],["more than 7","More than 7 years"]],
+  // Converted to LKR (approx. Rs. 300 per USD) for a locally realistic quote,
+  // while the exact USD-based band is still what gets sent to the model.
+  VehiclePrice: [["less than 20000","Under Rs. 6,000,000"],["20000 to 29000","Rs. 6,000,000 \u2013 Rs. 8,700,000"],
+    ["30000 to 39000","Rs. 9,000,000 \u2013 Rs. 11,700,000"],["40000 to 59000","Rs. 12,000,000 \u2013 Rs. 17,700,000"],
+    ["60000 to 69000","Rs. 18,000,000 \u2013 Rs. 20,700,000"],["more than 69000","Over Rs. 20,700,000"]],
+  NumberOfSuppliments: [["none","None"],["1 to 2","1\u20132"],["3 to 5","3\u20135"],
+    ["more than 5","More than 5"]],
+  AddressChange_Claim: [["under 6 months","Under 6 months ago"],["1 year","About 1 year ago"],
+    ["2 to 3 years","2\u20133 years ago"],["4 to 8 years","4\u20138 years ago"],
+    ["no change","No change since policy started"]],
+  AgentType: [["External","Independent Agent"],["Internal","Company Agent"]],
+  Fault: [["Policy Holder","You (the policyholder)"],["Third Party","The other party"]],
+};
+
+// Realistic discrete values for fields that were previously free-typed numbers.
+const DISCRETE_NUMERIC_OPTIONS = {
+  WeekOfMonth: [1,2,3,4,5].map(n => [String(n), "Week " + n]),
+  WeekOfMonthClaimed: [1,2,3,4,5].map(n => [String(n), "Week " + n]),
+  RepNumber: Array.from({length:16}, (_,i) => i+1).map(n => [String(n), "Rep #" + n]),
+  Deductible: [300,400,500,700].map(n => [String(n), "$" + n]),
+  DriverRating: [1,2,3,4].map(n => [String(n), n + (n===1 ? " (Best)" : n===4 ? " (Lowest)" : "")]),
+  // Displayed as recent real-world years; internally still sends the dataset's
+  // own year values (1994-1996) since that is what the trained model expects.
+  Year: (() => {
+    const nowY = new Date().getFullYear();
+    const datasetYears = [1994, 1995, 1996];
+    return datasetYears.map((dsYear, i) => [String(dsYear), String(nowY - (2 - i))]);
+  })(),
+};
+
+const OPTIONS = {
+  "Month":["Apr","Aug","Dec","Feb","Jan","Jul","Jun","Mar","May","Nov","Oct","Sep"],
+  "DayOfWeek":["Friday","Monday","Saturday","Sunday","Thursday","Tuesday","Wednesday"],
+  "Make":["Accura","BMW","Chevrolet","Dodge","Ferrari","Ford","Honda","Jaguar","Lexus","Mazda","Mecedes","Mercury","Nisson","Pontiac","Porche","Saab","Saturn","Toyota","VW"],
+  "AccidentArea":["Rural","Urban"],
+  "DayOfWeekClaimed":["Friday","Monday","Saturday","Sunday","Thursday","Tuesday","Wednesday"],
+  "MonthClaimed":["Apr","Aug","Dec","Feb","Jan","Jul","Jun","Mar","May","Nov","Oct","Sep"],
+  "Sex":["Female","Male"],
+  "MaritalStatus":["Divorced","Married","Single","Widow"],
+  "Fault":["Policy Holder","Third Party"],
+  "PolicyType":["Sedan - All Perils","Sedan - Collision","Sedan - Liability","Sport - All Perils","Sport - Collision","Sport - Liability","Utility - All Perils","Utility - Collision","Utility - Liability"],
+  "VehicleCategory":["Sedan","Sport","Utility"],
+  "VehiclePrice":["20000 to 29000","30000 to 39000","40000 to 59000","60000 to 69000","less than 20000","more than 69000"],
+  "Days_Policy_Accident":["1 to 7","15 to 30","8 to 15","more than 30","none"],
+  "Days_Policy_Claim":["15 to 30","8 to 15","more than 30","none"],
+  "PastNumberOfClaims":["1","2 to 4","more than 4","none"],
+  "AgeOfVehicle":["2 years","3 years","4 years","5 years","6 years","7 years","more than 7","new"],
+  "AgeOfPolicyHolder":["16 to 17","18 to 20","21 to 25","26 to 30","31 to 35","36 to 40","41 to 50","51 to 65","over 65"],
+  "PoliceReportFiled":["No","Yes"],
+  "WitnessPresent":["No","Yes"],
+  "AgentType":["External","Internal"],
+  "NumberOfSuppliments":["1 to 2","3 to 5","more than 5","none"],
+  "AddressChange_Claim":["1 year","2 to 3 years","4 to 8 years","no change","under 6 months"],
+  "NumberOfCars":["1 vehicle","2 vehicles","3 to 4","5 to 8","more than 8"],
+  "BasePolicy":["All Perils","Collision","Liability"]
+};
+const NUMERIC_FIELDS = ["WeekOfMonth","WeekOfMonthClaimed","Age","RepNumber","Deductible","DriverRating","Year"];
+const INVESTIGATOR_KEY_MAP = {"Investigator1":"investigator1","Investigator2":"investigator2","Investigator3":"investigator3"};
+
+const EXAMPLES = {
+  low:{Make:"Honda",AccidentArea:"Urban",Sex:"Female",MaritalStatus:"Single",Age:25,Fault:"Policy Holder",PolicyType:"Sedan - Liability",VehicleCategory:"Sedan",VehiclePrice:"20000 to 29000",RepNumber:12,Deductible:400,DriverRating:1,PastNumberOfClaims:"none",AgeOfPolicyHolder:"26 to 30",PoliceReportFiled:"No",WitnessPresent:"No",AgentType:"External",NumberOfSuppliments:"none",AddressChange_Claim:"1 year",NumberOfCars:"3 to 4",Year:1994,BasePolicy:"Liability",description:"Minor fender-bender in a parking lot",
+    PolicyStartDate:"2024-01-15",AccidentDateInput:"2025-12-31",ClaimDateInput:"2026-01-06",VehicleRegYear:2023},
+  mid:{Make:"Accura",AccidentArea:"Rural",Sex:"Male",MaritalStatus:"Married",Age:67,Fault:"Policy Holder",PolicyType:"Utility - All Perils",VehicleCategory:"Utility",VehiclePrice:"more than 69000",RepNumber:11,Deductible:700,DriverRating:1,PastNumberOfClaims:"none",AgeOfPolicyHolder:"over 65",PoliceReportFiled:"No",WitnessPresent:"No",AgentType:"External",NumberOfSuppliments:"1 to 2",AddressChange_Claim:"no change",NumberOfCars:"1 vehicle",Year:1995,BasePolicy:"All Perils",description:"High-value utility vehicle claim requiring review",
+    PolicyStartDate:"2020-01-01",AccidentDateInput:"2024-04-10",ClaimDateInput:"2024-04-18",VehicleRegYear:2015},
+  high:{Make:"Chevrolet",AccidentArea:"Urban",Sex:"Male",MaritalStatus:"Married",Age:27,Fault:"Policy Holder",PolicyType:"Sedan - All Perils",VehicleCategory:"Sedan",VehiclePrice:"20000 to 29000",RepNumber:14,Deductible:400,DriverRating:1,PastNumberOfClaims:"1",AgeOfPolicyHolder:"31 to 35",PoliceReportFiled:"No",WitnessPresent:"No",AgentType:"External",NumberOfSuppliments:"more than 5",AddressChange_Claim:"no change",NumberOfCars:"1 vehicle",Year:1994,BasePolicy:"All Perils",description:"Total loss claim shortly after policy renewal",
+    PolicyStartDate:"2024-01-01",AccidentDateInput:"2024-07-05",ClaimDateInput:"2024-07-06",VehicleRegYear:2020}
+};
+
+function truncateAddr(a){return a ? a.slice(0,6)+"…"+a.slice(-4) : "—";}
+function escapeHtml(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+function fmtTime(u){const d=new Date(u*1000);return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});}
+
+/* ===== AUTH ===== */
+function showRegister(){document.getElementById("loginCard").classList.add("hidden");document.getElementById("registerCard").classList.remove("hidden");clearRegisterForm();}
+function showLogin(){document.getElementById("registerCard").classList.add("hidden");document.getElementById("loginCard").classList.remove("hidden");}
+
+/* ===== PORTAL SWITCHER (display-only — all portals use the same /auth/login
+   endpoint below; the backend resolves the role from the username/password,
+   this just gives each user type its own front door and copy) ===== */
+const PORTAL_CONFIG = {
+  claimant:{title:"Policyholder sign in",sub:"Access your claims, or file a new one",ph:"e.g. jsilva",showRegister:true},
+  investigator:{title:"Investigator sign in",sub:"Review escalated claims and cast your vote",ph:"e.g. Investigator1",showRegister:false},
+  admin:{title:"Admin sign in",sub:"System oversight, trust scores & blacklist",ph:"admin",showRegister:false}
+};
+function setPortal(kind){
+  const cfg = PORTAL_CONFIG[kind]; if(!cfg) return;
+  document.querySelectorAll(".portal-tab").forEach(t=>t.classList.toggle("active", t.dataset.portal===kind));
+  document.getElementById("portalTitle").textContent = cfg.title;
+  document.getElementById("portalSub").textContent = cfg.sub;
+  document.getElementById("portalDot").className = "dot " + kind;
+  document.getElementById("loginUser").placeholder = cfg.ph;
+  document.getElementById("registerSwitch").classList.toggle("hidden", !cfg.showRegister);
+  document.getElementById("staffHint").classList.toggle("hidden", cfg.showRegister);
+  if(!cfg.showRegister) showLogin();
+  const u=document.getElementById("loginUser"); if(u) u.focus();
+}
+
+async function doLogin(){
+  const btn=document.getElementById("loginBtn"), msg=document.getElementById("loginMsg");
+  btn.disabled=true; msg.className="auth-msg"; msg.textContent="Signing in…";
+  try{
+    const res=await fetch(`${API}/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username:document.getElementById("loginUser").value,password:document.getElementById("loginPass").value})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||"Login failed");
+    SESSION=data;
+    localStorage.setItem("vifds_session",JSON.stringify(SESSION));
+    enterApp();
+  }catch(e){msg.className="auth-msg error";msg.textContent=e.message;}
+  finally{btn.disabled=false;}
+}
+
+function clearRegisterForm(){
+  ["regName","regNic","regPhone","regEmail","regAddress","regUser","regPass"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value="";
+  });
+  const msg=document.getElementById("regMsg");
+  if(msg){ msg.className="auth-msg"; msg.textContent=""; }
+}
+
+async function doRegister(){
+  const btn=document.getElementById("regBtn"), msg=document.getElementById("regMsg");
+  btn.disabled=true; msg.className="auth-msg"; msg.textContent="Creating account…";
+  try{
+    const res=await fetch(`${API}/auth/register`,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        full_name:document.getElementById("regName").value, nic:document.getElementById("regNic").value,
+        phone:document.getElementById("regPhone").value, email:document.getElementById("regEmail").value,
+        address:document.getElementById("regAddress").value,
+        username:document.getElementById("regUser").value, password:document.getElementById("regPass").value
+      })});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||"Registration failed");
+    msg.className="auth-msg ok"; msg.textContent="Account created — you can now sign in.";
+    setTimeout(()=>{ clearRegisterForm(); showLogin(); }, 1200);
+  }catch(e){msg.className="auth-msg error";msg.textContent=e.message;}
+  finally{btn.disabled=false;}
+}
+
+function logout(){
+  SESSION=null; localStorage.removeItem("vifds_session");
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("authView").classList.remove("hidden");
+}
+
+/* ===== APP SHELL / ROLE ROUTING ===== */
+const TAB_CONFIG = {
+  claimant:[{id:"file",label:"File a claim"},{id:"myclaims",label:"My claims"}],
+  investigator:[{id:"review",label:"Review claims"}],
+  admin:[{id:"admin",label:"System overview"}]
+};
+
+function enterApp(){
+  document.getElementById("authView").classList.add("hidden");
+  document.getElementById("appView").classList.remove("hidden");
+  document.getElementById("userName").textContent = SESSION.full_name || SESSION.username;
+  const pill=document.getElementById("rolePill");
+  pill.textContent = SESSION.role;
+  pill.className = "role-pill " + SESSION.role;
+
+  const tabs = TAB_CONFIG[SESSION.role] || [];
+  const bar = document.getElementById("tabsBar");
+  bar.innerHTML = tabs.map((t,i)=>`<button class="tab-btn ${i===0?'active':''}" data-tab="${t.id}" onclick="switchTab('${t.id}',this)">${t.label}</button>`).join("");
+  switchTab(tabs[0].id, bar.querySelector(".tab-btn"));
+
+  if(SESSION.role==="claimant") refreshPersonalStatus();
+}
+
+let PERSONAL_STATUS = null;
+
+async function refreshPersonalStatus(){
+  try{
+    const res=await fetch(`${API}/api/my-status/${encodeURIComponent(SESSION.username)}`,{headers:{"Authorization":"Bearer "+SESSION.token}});
+    if(!res.ok) return;
+    PERSONAL_STATUS=await res.json();
+    const banner=document.getElementById("blacklistBanner");
+    const formWrap=document.getElementById("claimFormWrap");
+    if(PERSONAL_STATUS.blacklisted){
+      banner.classList.remove("hidden");
+      document.getElementById("blacklistBannerText").textContent =
+        `Your account has been flagged (trust score ${PERSONAL_STATUS.score}/100) due to repeated rejected claims — ${PERSONAL_STATUS.rejected_count} rejected vs ${PERSONAL_STATUS.approved_count} approved. New claim submissions are disabled until your standing improves.`;
+      formWrap.classList.add("hidden");
+    } else {
+      banner.classList.add("hidden");
+      formWrap.classList.remove("hidden");
+    }
+  }catch(e){ /* non-fatal */ }
+}
+
+function switchTab(tabId, btnEl){
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  if(btnEl) btnEl.classList.add("active");
+  ["file","myclaims","review","admin"].forEach(id=>{
+    document.getElementById("panel-"+id).classList.toggle("hidden", id!==tabId);
+  });
+  if(tabId==="myclaims") loadMyClaims();
+  if(tabId==="review") loadReviewClaims();
+  if(tabId==="admin") loadAdmin();
+}
+
+/* ===== CLAIM FORM ===== */
+Object.keys(OPTIONS).forEach(f=>{
+  const el=document.getElementById(f); if(!el) return;
+  const p=document.createElement("option");
+  p.value=""; p.textContent="Select…"; p.disabled=true; p.defaultSelected=true; p.selected=true;
+  el.appendChild(p);
+  const pairs = DISPLAY_OVERRIDES[f] ? DISPLAY_OVERRIDES[f] : OPTIONS[f].map(o => [o, o]);
+  pairs.forEach(([value, label])=>{const opt=document.createElement("option");opt.value=value;opt.textContent=label;el.appendChild(opt);});
+});
+Object.keys(DISCRETE_NUMERIC_OPTIONS).forEach(f=>{
+  const el=document.getElementById(f); if(!el) return;
+  const p=document.createElement("option");
+  p.value=""; p.textContent="Select…"; p.disabled=true; p.defaultSelected=true; p.selected=true;
+  el.appendChild(p);
+  DISCRETE_NUMERIC_OPTIONS[f].forEach(([value, label])=>{const opt=document.createElement("option");opt.value=value;opt.textContent=label;el.appendChild(opt);});
+});
+
+/* ===== Derive dataset-shaped fields from real-world inputs ===== */
+
+function bucketAgeOfVehicle(years){
+  if(years <= 1) return "new";
+  if(years >= 2 && years <= 7) return years + " years";
+  return "more than 7";
+}
+function bucketDaysPolicyAccident(days){
+  if(days <= 0) return "none";
+  if(days <= 7) return "1 to 7";
+  if(days <= 15) return "8 to 15";
+  if(days <= 30) return "15 to 30";
+  return "more than 30";
+}
+function bucketDaysPolicyClaim(days){
+  if(days <= 0) return "none";
+  if(days <= 15) return "8 to 15"; // dataset has no 1-7 bucket for this field
+  if(days <= 30) return "15 to 30";
+  return "more than 30";
+}
+function setSelectValue(id, value){
+  const el = document.getElementById(id);
+  if(el) el.value = value;
+}
+function daysBetween(a, b){
+  return Math.round((b - a) / 86400000);
+}
+
+function bucketAgeGroup(age){
+  if(age < 18) return "16 to 17";
+  if(age <= 20) return "18 to 20";
+  if(age <= 25) return "21 to 25";
+  if(age <= 30) return "26 to 30";
+  if(age <= 35) return "31 to 35";
+  if(age <= 40) return "36 to 40";
+  if(age <= 50) return "41 to 50";
+  if(age <= 65) return "51 to 65";
+  return "over 65";
+}
+function updateAgeGroupField(){
+  const age = Number(document.getElementById("Age").value);
+  if(age) setSelectValue("AgeOfPolicyHolder", bucketAgeGroup(age));
+}
+document.getElementById("Age").addEventListener("input", updateAgeGroupField);
+
+// Fields removed from the visible form still exist in the DOM (hidden) since
+// the trained model requires all original feature columns; sensible fixed
+// defaults are applied here rather than asking the user for them.
+function applyHiddenFieldDefaults(){
+  setSelectValue("AgentType", "External");
+  setSelectValue("NumberOfSuppliments", "none");
+  setSelectValue("RepNumber", "1");
+  setSelectValue("Deductible", "400");
+}
+applyHiddenFieldDefaults();
+
+function updateVehicleAgeHint(){
+  const regYear = Number(document.getElementById("VehicleRegYear").value);
+  const hint = document.getElementById("hint-AgeOfVehicle");
+  if(!regYear){ hint.textContent = ""; return; }
+  const nowY = new Date().getFullYear();
+  const age = Math.max(0, nowY - regYear);
+  const bucket = bucketAgeOfVehicle(age);
+  setSelectValue("AgeOfVehicle", bucket);
+  hint.textContent = `→ Vehicle age: ${bucket}`;
+}
+document.getElementById("VehicleRegYear").addEventListener("input", updateVehicleAgeHint);
+
+function updateAccidentDerivedFields(){
+  const accStr = document.getElementById("AccidentDateInput").value;
+  const hint = document.getElementById("hint-accident");
+  if(!accStr){ hint.textContent = ""; return; }
+  const acc = new Date(accStr + "T00:00:00");
+
+  setSelectValue("Month", acc.toLocaleString("en-US", {month:"short"}));
+  setSelectValue("DayOfWeek", acc.toLocaleString("en-US", {weekday:"long"}));
+  setSelectValue("WeekOfMonth", String(Math.min(5, Math.ceil(acc.getDate() / 7))));
+
+  hint.className = "derived-hint";
+  hint.textContent = `→ ${acc.toLocaleString("en-US",{weekday:"long"})}, week ${Math.min(5,Math.ceil(acc.getDate()/7))} of ${acc.toLocaleString("en-US",{month:"long"})}`;
+
+  const startStr = document.getElementById("PolicyStartDate").value;
+  if(startStr){
+    const start = new Date(startStr + "T00:00:00");
+    if(acc < start){
+      hint.className = "derived-hint warn";
+      hint.textContent = "⚠ Accident date is before the policy start date";
+    } else {
+      setSelectValue("Days_Policy_Accident", bucketDaysPolicyAccident(daysBetween(start, acc)));
+    }
+  }
+  updateClaimDerivedFields(); // claim date validity may depend on accident date
+}
+document.getElementById("AccidentDateInput").addEventListener("change", updateAccidentDerivedFields);
+document.getElementById("PolicyStartDate").addEventListener("change", updateAccidentDerivedFields);
+
+function updateClaimDerivedFields(){
+  const claimStr = document.getElementById("ClaimDateInput").value;
+  const hint = document.getElementById("hint-claim");
+  if(!claimStr){ hint.textContent = ""; return; }
+  const claim = new Date(claimStr + "T00:00:00");
+
+  setSelectValue("MonthClaimed", claim.toLocaleString("en-US", {month:"short"}));
+  setSelectValue("DayOfWeekClaimed", claim.toLocaleString("en-US", {weekday:"long"}));
+  setSelectValue("WeekOfMonthClaimed", String(Math.min(5, Math.ceil(claim.getDate() / 7))));
+
+  hint.className = "derived-hint";
+  hint.textContent = `→ ${claim.toLocaleString("en-US",{weekday:"long"})}, week ${Math.min(5,Math.ceil(claim.getDate()/7))} of ${claim.toLocaleString("en-US",{month:"long"})}`;
+
+  const accStr = document.getElementById("AccidentDateInput").value;
+  if(accStr){
+    const acc = new Date(accStr + "T00:00:00");
+    if(claim < acc){
+      hint.className = "derived-hint warn";
+      hint.textContent = "⚠ Claim date cannot be before the accident date";
+      return;
+    }
+  }
+  const startStr = document.getElementById("PolicyStartDate").value;
+  if(startStr){
+    const start = new Date(startStr + "T00:00:00");
+    if(claim >= start){
+      setSelectValue("Days_Policy_Claim", bucketDaysPolicyClaim(daysBetween(start, claim)));
+    }
+  }
+}
+document.getElementById("ClaimDateInput").addEventListener("change", updateClaimDerivedFields);
+
+
+function fillExample(kind){
+  const ex=EXAMPLES[kind];
+  Object.keys(ex).forEach(k=>{
+    const el=document.getElementById(k);
+    if(!el) return;
+    el.value=ex[k];
+    // Defensive check: for <select> elements, a value with no matching
+    // <option> silently fails and leaves the field blank/unselected.
+    // Warn loudly instead of letting it fail silently (this is what
+    // caused the Make:"Pontiac" bug — Pontiac isn't in the visible
+    // DISPLAY_OVERRIDES list for Make, so the select silently reverted
+    // to "Select…" and the field was submitted as an empty string).
+    if(el.tagName==="SELECT" && el.value !== String(ex[k])){
+      console.warn(`fillExample('${kind}'): value "${ex[k]}" for field "${k}" has no matching <option> — field left blank.`);
+    }
+  });
+  updateVehicleAgeHint();
+  updateAccidentDerivedFields();
+  updateClaimDerivedFields();
+}
+function clearClaimForm(){
+  Object.keys(OPTIONS).forEach(f=>{const el=document.getElementById(f);if(el)el.value="";});
+  NUMERIC_FIELDS.forEach(f=>{const el=document.getElementById(f);if(el)el.value="";});
+  ["VehicleRegYear","PolicyStartDate","AccidentDateInput","ClaimDateInput"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  ["hint-AgeOfVehicle","hint-accident","hint-claim"].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent="";el.className="derived-hint";}});
+  document.getElementById("description").value="";
+  document.getElementById("claimResult").classList.add("hidden");
+  applyHiddenFieldDefaults();
+}
+
+document.getElementById("claimForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  if(PERSONAL_STATUS && PERSONAL_STATUS.blacklisted){
+    document.getElementById("claimStatusMsg").className="error";
+    document.getElementById("claimStatusMsg").textContent="Your account is flagged — new claims cannot be submitted.";
+    return;
+  }
+  const btn=document.getElementById("claimSubmitBtn"), msg=document.getElementById("claimStatusMsg");
+  const payload={};
+  Object.keys(OPTIONS).forEach(f=>payload[f]=document.getElementById(f).value);
+  NUMERIC_FIELDS.forEach(f=>payload[f]=Number(document.getElementById(f).value));
+  payload.description=document.getElementById("description").value||"No description provided";
+  payload.username=SESSION.username;
+
+  btn.disabled=true; msg.className=""; msg.textContent="Running fraud model and writing to the blockchain…";
+  document.getElementById("claimResult").classList.add("hidden");
+  try{
+    const res=await fetch(`${API}/predict`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SESSION.token},body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||"Server error");
+    let onChain=null;
+    if(data.claim_id!==undefined){
+      try{const r=await fetch(`${API}/api/claims/${data.claim_id}`,{headers:{"Authorization":"Bearer "+SESSION.token}});if(r.ok)onChain=await r.json();}catch(_){}
+    }
+    renderClaimResult(data,onChain);
+    msg.textContent="Claim recorded on the blockchain.";
+    refreshPersonalStatus();
+  }catch(e2){msg.className="error";msg.textContent="Submission failed: "+e2.message;}
+  finally{btn.disabled=false;}
+});
+
+function renderClaimResult(data,onChain){
+  const p=document.getElementById("claimResult"); p.classList.remove("hidden");
+  document.getElementById("cr-id").textContent = data.claim_id!==undefined?"#"+data.claim_id:"—";
+
+  const prob=data.fraud_probability;
+  const label=onChain?onChain.statusLabel:(prob>65?"Rejected":prob>=50?"UnderReview":"Approved");
+
+  // Claimant-facing wording is deliberately neutral: no "FRAUD" label and no raw
+  // score is shown to the person being assessed \u2014 that detail is reserved for
+  // the Investigator and Admin views, where it is needed to make a fair decision.
+  const stamp=document.getElementById("cr-stamp");
+  const stampText = label==="Approved" ? "APPROVED" : label==="Rejected" ? "NOT APPROVED" : "UNDER REVIEW";
+  stamp.textContent=stampText;
+  stamp.className="stamp "+(label==="Rejected"?"fraud":label==="Approved"?"legit":"");
+  if(label==="UnderReview"){ stamp.style.color="var(--blue)"; } else { stamp.style.color=""; }
+
+  document.getElementById("cr-prob").textContent="";
+  const fill=document.getElementById("cr-meter");
+  fill.style.width="0%";
+  requestAnimationFrame(()=>{
+    fill.style.width="100%";
+    fill.style.background=label==="Rejected"?"var(--red)":label==="UnderReview"?"var(--blue)":"var(--green)";
+  });
+
+  const b=document.getElementById("cr-status"); b.textContent=label; b.className="badge "+label;
+  document.getElementById("cr-path").textContent =
+    label==="Rejected" ? "This claim was not approved. Contact support if you believe this is an error."
+    : label==="UnderReview" ? "This claim requires further review. We'll update you once a decision is made."
+    : "This claim was approved.";
+
+  const factorsLabel = document.getElementById("cr-factors-label");
+  const factorsEl = document.getElementById("cr-factors");
+  if((data.top_factors||[]).length){
+    factorsLabel.textContent = "Factors considered in this assessment";
+    factorsEl.innerHTML=(data.top_factors||[]).map(f=>`<span class="factor-chip">${escapeHtml(f)}</span>`).join("");
+  } else {
+    factorsLabel.textContent = ""; factorsEl.innerHTML = "";
+  }
+
+  document.getElementById("cr-hash").textContent=data.blockchain_tx_hash||"—";
+  p.scrollIntoView({behavior:"smooth"});
+}
+
+/* ===== MY CLAIMS ===== */
+async function loadMyClaims(){
+  const el=document.getElementById("myClaimsList");
+  el.innerHTML=`<div class="empty-state">Loading…</div>`;
+  try{
+    const res=await fetch(`${API}/api/my-claims/${encodeURIComponent(SESSION.username)}`,{headers:{"Authorization":"Bearer "+SESSION.token}});
+    if(!res.ok) throw new Error("Server error "+res.status);
+    const claims=await res.json();
+    if(claims.length===0){el.innerHTML=`<div class="empty-state">You haven't filed any claims yet.</div>`;return;}
+    el.innerHTML=claims.map(c=>{
+      const v=c.votes||{approve:0,reject:0,total:0};
+      const wasVoted=v.total>0;
+      let voteLine="";
+      if(c.status===3){
+        voteLine=`<div class="vote-summary">Under investigator review — current votes: <span class="g">${v.approve} approve</span> / <span class="r">${v.reject} reject</span> (majority needs 2 of 3)</div>`;
+      } else if(wasVoted){
+        voteLine=`<div class="vote-summary">Decided by investigator vote: <span class="g">${v.approve} approve</span> / <span class="r">${v.reject} reject</span> → final outcome: <b>${c.statusLabel}</b></div>`;
+      } else {
+        voteLine=`<div class="vote-summary">Decided automatically by AI threshold — no investigator vote required.</div>`;
+      }
+      return `<div class="claim-row">
+        <div class="claim-row-top">
+          <span class="rid">Claim #${c.id} · ${fmtTime(c.timestamp)}</span>
+          <span><span class="mono" style="font-size:12px;color:var(--muted);margin-right:10px;">${c.fraudScore}% fraud score</span><span class="badge ${c.statusLabel}">${c.statusLabel}</span></span>
+        </div>
+        <div class="rdesc">${escapeHtml(c.description)}</div>
+        ${voteLine}
+      </div>`;
+    }).join("");
+  }catch(e){el.innerHTML=`<div class="empty-state" style="color:var(--red);">Could not load claims. (${escapeHtml(e.message)})</div>`;}
+}
+
+/* ===== INVESTIGATOR ===== */
+async function loadReviewClaims(){
+  const el=document.getElementById("reviewList");
+  el.innerHTML=`<div class="empty-state">Loading…</div>`;
+  try{
+    const res=await fetch(`${API}/api/claims`,{headers:{"Authorization":"Bearer "+SESSION.token}});
+    if(!res.ok) throw new Error("Server error "+res.status);
+    const claims=await res.json();
+    const pending=claims.filter(c=>c.status===3).sort((a,b)=>b.id-a.id);
+    const resolved=claims.filter(c=>c.status!==3).sort((a,b)=>b.id-a.id).slice(0,6);
+
+    document.getElementById("resolvedList").innerHTML = resolved.length===0
+      ? `<div class="empty-state">No resolved claims yet.</div>`
+      : resolved.map(c=>`<div class="claim-row"><div class="claim-row-top"><span class="rid">#${c.id} · ${escapeHtml(c.description)}</span><span><span class="mono" style="font-size:12px;color:var(--muted);margin-right:10px;">${c.fraudScore}%</span><span class="badge ${c.statusLabel}">${c.statusLabel}</span></span></div></div>`).join("");
+
+    if(pending.length===0){el.innerHTML=`<div class="empty-state">No claims currently await review.</div>`;return;}
+
+    const enriched=await Promise.all(pending.map(async c=>{
+      let votes={approve:0,reject:0,total:0}, details=null;
+      try{const r=await fetch(`${API}/api/claims/${c.id}`,{headers:{"Authorization":"Bearer "+SESSION.token}});const f=await r.json();votes=f.votes;}catch(_){}
+      try{const dr=await fetch(`${API}/api/claims/${c.id}/details`,{headers:{"Authorization":"Bearer "+SESSION.token}});if(dr.ok)details=await dr.json();}catch(_){}
+      return {...c,votes,details};
+    }));
+
+    el.innerHTML="";
+    enriched.forEach(c=>{
+      const v=c.votes, seats=3;
+      const card=document.createElement("div");
+      card.className="inv-card";
+      card.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div class="mono" style="font-size:12px;color:var(--muted-dim);">Claim <b style="color:var(--text);font-size:14px;">#${c.id}</b> · filed by ${truncateAddr(c.claimant)} · ${fmtTime(c.timestamp)}</div>
+            <div style="font-size:14.5px;margin-top:6px;">${escapeHtml(c.description)}</div>
+          </div>
+          <span class="mono" style="font-size:13px;font-weight:600;color:${c.fraudScore>65?'var(--red)':'var(--blue)'};border:1px solid currentColor;border-radius:20px;padding:5px 13px;">${c.fraudScore}% fraud score</span>
+        </div>
+        <div class="mono" style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:14px;"><span>${v.approve} approve</span><span>Majority needs 2 of 3</span><span>${v.reject} reject</span></div>
+        <div class="split-bar">
+          <div class="split-approve" style="width:${(v.approve/seats)*100}%"></div>
+          <div class="split-reject" style="width:${(v.reject/seats)*100}%"></div>
+          <div style="flex:1;"></div>
+          <div class="majority-marker" style="left:${(2/seats)*100}%"></div>
+        </div>
+        <div>
+          <button class="vote-btn approve" onclick="castVote(${c.id},1,this)">Approve claim</button>
+          <button class="vote-btn reject" onclick="castVote(${c.id},2,this)">Reject claim</button>
+          <span class="vote-note" id="vnote-${c.id}"></span>
+        </div>
+        <button class="details-toggle" onclick="toggleDetails(${c.id},this)">▾ View case details</button>
+        <div class="case-details" id="cdetails-${c.id}">${renderCaseDetails(c.details)}</div>
+      `;
+      el.appendChild(card);
+    });
+  }catch(e){el.innerHTML=`<div class="empty-state" style="color:var(--red);">Could not load claims. (${escapeHtml(e.message)})</div>`;}
+}
+
+function renderCaseDetails(details){
+  if(!details) return `<div class="mono" style="font-size:12px;color:var(--muted-dim);">No extended case file stored for this claim.</div>`;
+  const fields=details.fields||{};
+  const items=Object.keys(fields).map(k=>`<div class="fi"><div class="fk">${escapeHtml(k)}</div><div class="fv">${escapeHtml(String(fields[k]))}</div></div>`).join("");
+
+  const explanation = details.explanation || [];
+  let breakdownHtml;
+  if(explanation.length){
+    const maxAbs = Math.max(...explanation.map(e=>Math.abs(e.impact)), 0.0001);
+    const rows = explanation.map(e=>{
+      const pct = Math.min(100, Math.round((Math.abs(e.impact)/maxAbs)*48)); // max 48% of half-track
+      return `
+      <div class="shap-row">
+        <div class="shap-label" title="${escapeHtml(e.feature)}">${escapeHtml(e.feature)} <span style="color:var(--muted-dim);">(${escapeHtml(e.submitted_value)})</span></div>
+        <div class="shap-track">
+          <div class="shap-mid"></div>
+          <div class="shap-bar ${e.direction}" style="width:${pct}%;"></div>
+        </div>
+        <div class="shap-val ${e.direction}">${e.impact>0?'+':''}${e.impact.toFixed(3)}</div>
+      </div>`;
+    }).join("");
+    breakdownHtml = `
+      <div class="mono" style="font-size:10.5px;color:var(--muted-dim);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">How the AI reached this decision</div>
+      <div class="shap-legend">
+        <span><span class="shap-dot" style="background:var(--red);"></span> Pushes toward FRAUD</span>
+        <span><span class="shap-dot" style="background:var(--green);"></span> Pushes toward LEGITIMATE</span>
+      </div>
+      ${rows}
+    `;
+  } else {
+    const factors=(details.top_factors||[]).map(f=>`<span class="factor-chip">${escapeHtml(f)}</span>`).join("");
+    breakdownHtml = `
+      <div class="mono" style="font-size:10.5px;color:var(--muted-dim);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">AI-identified risk factors</div>
+      <div>${factors||'—'}</div>
+      <div class="mono" style="font-size:10.5px;color:var(--muted-dim);margin-top:8px;">(Per-claim decision breakdown unavailable for this claim \u2014 filed before SHAP explainability was added.)</div>
+    `;
+  }
+
+  return `${breakdownHtml}<div class="field-grid">${items}</div>`;
+}
+
+function toggleDetails(id,btn){
+  const p=document.getElementById("cdetails-"+id);
+  const open=p.classList.toggle("open");
+  btn.textContent=open?"▴ Hide case details":"▾ View case details";
+}
+
+async function castVote(claimId,choice,btnEl){
+  const invKey=INVESTIGATOR_KEY_MAP[SESSION.username];
+  const note=document.getElementById("vnote-"+claimId);
+  if(!invKey){note.className="vote-note error";note.textContent="This account is not registered as an investigator.";return;}
+  const card=btnEl.closest(".inv-card");
+  card.querySelectorAll(".vote-btn").forEach(b=>b.disabled=true);
+  note.className="vote-note"; note.textContent="Submitting vote to the blockchain…";
+  try{
+    const res=await fetch(`${API}/api/vote`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SESSION.token},
+      body:JSON.stringify({claim_id:claimId,choice:choice,investigator:invKey})});
+    const data=await res.json();
+    if(!res.ok||data.error) throw new Error(data.error||"Vote failed");
+    note.className="vote-note success"; note.textContent="Vote recorded — tx "+truncateAddr(data.tx_hash);
+    setTimeout(loadReviewClaims,1200);
+  }catch(e){
+    note.className="vote-note error";
+    note.textContent=e.message.includes("already voted")?"You have already voted on this claim.":"Vote failed: "+e.message;
+    card.querySelectorAll(".vote-btn").forEach(b=>b.disabled=false);
+  }
+}
+
+/* ===== ADMIN ===== */
+let ADMIN_CLAIMS=[], ADMIN_FILTER="all";
+
+async function loadAdmin(){
+  try{
+    const res=await fetch(`${API}/api/claims`,{headers:{"Authorization":"Bearer "+SESSION.token}});
+    if(!res.ok) throw new Error("Server error "+res.status);
+    ADMIN_CLAIMS=await res.json();
+    const counts={0:0,1:0,2:0,3:0};
+    ADMIN_CLAIMS.forEach(c=>counts[c.status]=(counts[c.status]||0)+1);
+    document.getElementById("st-total").textContent=ADMIN_CLAIMS.length;
+    document.getElementById("st-approved").textContent=counts[1];
+    document.getElementById("st-rejected").textContent=counts[2];
+    document.getElementById("st-review").textContent=counts[3];
+    renderAdminClaims();
+    await renderRegistry();
+    await loadBlacklistedClients();
+  }catch(e){
+    document.getElementById("adminClaimsBody").innerHTML=`<tr><td colspan="6" class="empty-state" style="color:var(--red);">Could not reach backend. (${escapeHtml(e.message)})</td></tr>`;
+  }
+}
+
+let BLACKLISTED_CLIENTS = [];
+
+async function loadBlacklistedClients(){
+  const body=document.getElementById("blacklistClientsBody");
+  try{
+    const res=await fetch(`${API}/api/admin/blacklisted-clients`,{headers:{"Authorization":"Bearer "+SESSION.token}});
+    if(!res.ok) throw new Error("Server error "+res.status);
+    BLACKLISTED_CLIENTS=await res.json();
+    if(BLACKLISTED_CLIENTS.length===0){
+      body.innerHTML=`<tr><td colspan="7" class="empty-state">No clients currently flagged.</td></tr>`;
+      return;
+    }
+    body.innerHTML=BLACKLISTED_CLIENTS.map(c=>`<tr>
+      <td>${escapeHtml(c.full_name||c.username)}</td>
+      <td class="mono">${escapeHtml(c.nic||"—")}</td>
+      <td class="mono">${escapeHtml(c.email||"—")}</td>
+      <td class="mono">${escapeHtml(c.phone||"—")}</td>
+      <td><span class="mono" style="color:var(--red);">${c.score}</span></td>
+      <td class="mono">${c.approved_count}</td>
+      <td class="mono">${c.rejected_count}</td>
+    </tr>`).join("");
+  }catch(e){
+    body.innerHTML=`<tr><td colspan="7" class="empty-state" style="color:var(--red);">Could not load. (${escapeHtml(e.message)})</td></tr>`;
+  }
+}
+
+function generateBlacklistReport(){
+  const now=new Date().toLocaleString();
+  const rows=BLACKLISTED_CLIENTS.map(c=>
+    `<tr><td>${escapeHtml(c.full_name||c.username)}</td><td>${escapeHtml(c.nic||"—")}</td><td>${escapeHtml(c.email||"—")}</td><td>${escapeHtml(c.phone||"—")}</td><td>${c.score}</td><td>${c.approved_count}</td><td>${c.rejected_count}</td></tr>`
+  ).join("");
+  const w=window.open("","_blank");
+  w.document.write(`<html><head><title>VIFDS Blacklist Report</title><style>
+    body{font-family:Georgia,serif;margin:40px;color:#222;}
+    h1{font-size:22px;margin-bottom:4px;color:#8a2432;} .sub{color:#666;font-size:13px;margin-bottom:24px;}
+    table{width:100%;border-collapse:collapse;font-size:12px;}
+    th,td{border:1px solid #ccc;padding:7px 9px;text-align:left;}
+    th{background:#f7e8ea;}
+    @media print{button{display:none;}}
+  </style></head><body>
+    <h1>Vehicle Insurance Fraud Detection System — Blacklisted Clients Report</h1>
+    <div class="sub">Generated ${now} · ${BLACKLISTED_CLIENTS.length} client(s) currently flagged (trust score below 20)</div>
+    <table><thead><tr><th>Full name</th><th>NIC</th><th>Email</th><th>Phone</th><th>Trust score</th><th>Approved claims</th><th>Rejected claims</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="7">No clients currently flagged.</td></tr>'}</tbody></table>
+    <br><button onclick="window.print()">Print / Save as PDF</button>
+  </body></html>`);
+  w.document.close();
+}
+
+function setAdminFilter(f,btn){
+  ADMIN_FILTER=f;
+  document.querySelectorAll("#panel-admin .filter-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  renderAdminClaims();
+}
+
+function renderAdminClaims(){
+  const search=(document.getElementById("adminSearch").value||"").toLowerCase();
+  let rows=ADMIN_CLAIMS.filter(c=>ADMIN_FILTER==="all"||String(c.status)===ADMIN_FILTER);
+  if(search) rows=rows.filter(c=>(c.description||"").toLowerCase().includes(search)||(c.claimant||"").toLowerCase().includes(search)||String(c.id).includes(search));
+  rows.sort((a,b)=>b.id-a.id);
+  const body=document.getElementById("adminClaimsBody");
+  if(rows.length===0){body.innerHTML=`<tr><td colspan="6" class="empty-state">No claims match.</td></tr>`;return;}
+  body.innerHTML=rows.map(c=>`<tr style="cursor:pointer;" onclick="openAdminExplain(${c.id})" title="Click to see how the AI reached this decision">
+    <td class="mono" style="color:var(--muted);">#${c.id}</td>
+    <td class="mono" style="color:var(--muted);">${truncateAddr(c.claimant)}</td>
+    <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.description)}</td>
+    <td><span class="mono" style="color:var(--muted);">${c.fraudScore}%</span><span class="mini-bar"><span class="mini-bar-fill" style="display:block;width:${c.fraudScore}%;background:${c.fraudScore>65?'var(--red)':c.fraudScore>=50?'var(--blue)':'var(--green)'}"></span></span></td>
+    <td><span class="badge ${c.statusLabel}">${c.statusLabel}</span></td>
+    <td class="mono" style="color:var(--muted);">${fmtTime(c.timestamp)}</td>
+  </tr>`).join("");
+}
+
+async function openAdminExplain(claimId){
+  let overlay = document.getElementById("adminExplainOverlay");
+  if(!overlay){
+    overlay = document.createElement("div");
+    overlay.id = "adminExplainOverlay";
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;";
+    overlay.onclick = (e) => { if(e.target === overlay) overlay.remove(); };
+    document.body.appendChild(overlay);
+  }
+  overlay.innerHTML = `<div class="card" style="max-width:720px;max-height:85vh;overflow-y:auto;width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="section-title" style="color:var(--violet);margin:0;">Claim #${claimId} \u2014 Decision Breakdown</div>
+      <button class="ghost-btn" onclick="document.getElementById('adminExplainOverlay').remove()">Close</button>
+    </div>
+    <div id="adminExplainBody" class="mono" style="font-size:12px;color:var(--muted-dim);">Loading\u2026</div>
+  </div>`;
+  document.body.appendChild(overlay);
+  try{
+    const res = await fetch(`${API}/api/claims/${claimId}/details`,{headers:{"Authorization":"Bearer "+SESSION.token}});
+    const details = res.ok ? await res.json() : null;
+    document.getElementById("adminExplainBody").innerHTML = renderCaseDetails(details);
+  }catch(e){
+    document.getElementById("adminExplainBody").innerHTML = `<span style="color:var(--red);">Could not load explanation. (${escapeHtml(e.message)})</span>`;
+  }
+}
+
+async function renderRegistry(){
+  const unique=[...new Set(ADMIN_CLAIMS.map(c=>c.claimant))];
+  const rows=await Promise.all(unique.map(async addr=>{
+    let score={score:50,approvedCount:0,rejectedCount:0}, black=false;
+    try{const r=await fetch(`${API}/api/trust-score/${addr}`,{headers:{"Authorization":"Bearer "+SESSION.token}});if(r.ok)score=await r.json();}catch(_){}
+    try{const r2=await fetch(`${API}/api/blacklist/${addr}`,{headers:{"Authorization":"Bearer "+SESSION.token}});if(r2.ok)black=(await r2.json()).blacklisted;}catch(_){}
+    return {addr,...score,black};
+  }));
+  rows.sort((a,b)=>a.score-b.score);
+  document.getElementById("st-black").textContent=rows.filter(r=>r.black).length;
+  document.getElementById("registryBody").innerHTML = rows.length===0
+    ? `<tr><td colspan="5" class="empty-state">No claimants yet.</td></tr>`
+    : rows.map(r=>`<tr>
+        <td class="mono" style="color:var(--muted);">${truncateAddr(r.addr)}</td>
+        <td><span class="mono">${r.score}</span><span class="mini-bar"><span class="mini-bar-fill" style="display:block;width:${r.score}%;background:${r.score<20?'var(--red)':r.score<50?'var(--amber)':'var(--green)'}"></span></span></td>
+        <td class="mono">${r.approvedCount}</td>
+        <td class="mono">${r.rejectedCount}</td>
+        <td>${r.black?'<span class="mono" style="color:var(--red);">⚑ Flagged</span>':'<span class="mono" style="color:var(--muted-dim);">— clear</span>'}</td>
+      </tr>`).join("");
+}
+
+/* ===== REPORTS ===== */
+function generateReport(){
+  const counts={0:0,1:0,2:0,3:0};
+  ADMIN_CLAIMS.forEach(c=>counts[c.status]=(counts[c.status]||0)+1);
+  const now=new Date().toLocaleString();
+  const rows=ADMIN_CLAIMS.slice().sort((a,b)=>a.id-b.id).map(c=>
+    `<tr><td>#${c.id}</td><td>${c.claimant}</td><td>${escapeHtml(c.description)}</td><td>${c.fraudScore}%</td><td>${c.statusLabel}</td><td>${fmtTime(c.timestamp)}</td></tr>`).join("");
+  const w=window.open("","_blank");
+  w.document.write(`<html><head><title>VIFDS System Report</title><style>
+    body{font-family:Georgia,serif;margin:40px;color:#222;}
+    h1{font-size:22px;margin-bottom:4px;} .sub{color:#666;font-size:13px;margin-bottom:24px;}
+    .stats{display:flex;gap:24px;margin-bottom:28px;}
+    .stat{border:1px solid #ccc;padding:12px 20px;border-radius:6px;text-align:center;}
+    .stat b{display:block;font-size:24px;}
+    table{width:100%;border-collapse:collapse;font-size:12px;}
+    th,td{border:1px solid #ccc;padding:7px 9px;text-align:left;}
+    th{background:#f2f2f2;}
+    @media print{button{display:none;}}
+  </style></head><body>
+    <h1>Vehicle Insurance Fraud Detection System — Claims Report</h1>
+    <div class="sub">Generated ${now} · Blockchain-verified claim records (Ganache, Chain ID 1337)</div>
+    <div class="stats">
+      <div class="stat"><b>${ADMIN_CLAIMS.length}</b>Total claims</div>
+      <div class="stat"><b>${counts[1]}</b>Approved</div>
+      <div class="stat"><b>${counts[2]}</b>Rejected</div>
+      <div class="stat"><b>${counts[3]}</b>Under review</div>
+    </div>
+    <table><thead><tr><th>ID</th><th>Claimant address</th><th>Description</th><th>Fraud score</th><th>Status</th><th>Filed</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <br><button onclick="window.print()">Print / Save as PDF</button>
+  </body></html>`);
+  w.document.close();
+}
+
+function exportCSV(){
+  const header="id,claimant,description,fraudScore,status,timestamp\n";
+  const lines=ADMIN_CLAIMS.map(c=>[c.id,c.claimant,'"'+(c.description||"").replace(/"/g,'""')+'"',c.fraudScore,c.statusLabel,c.timestamp].join(","));
+  const blob=new Blob([header+lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="vifds_claims_report.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ===== BOOT ===== */
+if(SESSION){enterApp();}
+</script>
+</body>
+</html>
