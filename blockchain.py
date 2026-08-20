@@ -1,5 +1,13 @@
 from web3 import Web3
 import json
+import os
+from dotenv import load_dotenv  # ── NEW ──
+
+# ── NEW ── this reads your .env file (a file that stays only on your
+# own machine, never gets committed to git, and never gets zipped into
+# your thesis submission) and loads its values into os.environ so the
+# code below can read them.
+load_dotenv()
 
 w3 = Web3(Web3.HTTPProvider("http://127.0.0.1:7545"))
 
@@ -24,30 +32,39 @@ voting_contract = w3.eth.contract(address=VOTING_ADDRESS, abi=voting_abi)
 trustscore_contract = w3.eth.contract(address=TRUSTSCORE_ADDRESS, abi=trustscore_abi)
 blacklist_contract = w3.eth.contract(address=BLACKLIST_ADDRESS, abi=blacklist_abi)
 
+
+# ── NEW ── small helper that reads a private key from the environment
+# and fails LOUDLY and IMMEDIATELY at startup if it's missing, instead
+# of failing confusingly later when someone tries to submit a claim.
+def _require_env(var_name):
+    value = os.environ.get(var_name)
+    if not value:
+        raise RuntimeError(
+            f"Missing required environment variable: {var_name}. "
+            f"Did you create a .env file? See .env.example for the format."
+        )
+    return value
+
+
 # Demo accounts (Ganache)
-# NOTE (redacted for git history): the real private keys that were
-# actually hardcoded here at this point in the project have been
-# replaced with placeholders of the same format/length. The real
-# values must never be committed to version control, even in an
-# "insecure, before-the-fix" historical commit like this one — see
-# commit "Move blockchain private keys out of source into environment
-# variables" later in this history for the actual fix.
+# ── CHANGED ── addresses stay here (they're not secret — anyone can
+# see them on the blockchain), but private_key now comes from .env
 ACCOUNTS = {
     "claimant": {
         "address": "0xBDFC01f3312D438577af16B05b1a2DE6FD47D6dE",
-        "private_key": "0x0000000000000000000000000000000000000000000000000000000000AAAA",
+        "private_key": _require_env("GANACHE_KEY_CLAIMANT"),
     },
     "investigator1": {
         "address": "0x7ffB4C23E9725a312c05310849387CcF17822261",
-        "private_key": "0x0000000000000000000000000000000000000000000000000000000000BBBB",
+        "private_key": _require_env("GANACHE_KEY_INVESTIGATOR1"),
     },
     "investigator2": {
         "address": "0x3eA786EEEae76d5B3a8BcE98d805A12F265c0fB9",
-        "private_key": "0x0000000000000000000000000000000000000000000000000000000000CCCC",
+        "private_key": _require_env("GANACHE_KEY_INVESTIGATOR2"),
     },
     "investigator3": {
         "address": "0xA0B3dd1a09c69835FCA58Fb579f92618d3172Fbb",
-        "private_key": "0x0000000000000000000000000000000000000000000000000000000000DDDD",
+        "private_key": _require_env("GANACHE_KEY_INVESTIGATOR3"),
     },
 }
 
